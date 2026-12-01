@@ -1,0 +1,10 @@
+Wan-Night Werewolf (わんナイト人狼)
+Version: 1.1.1
+Build: 2026-10-14 (Custom Assets Baked)
+
+Included Features:
+- Real-time room custom illustrations synchronization (Host to all room members)
+- In-app baking of current role illustrations, avatar, and OGP into default files
+- Direct in-app source ZIP download (v1.1.1)
+- Mobile 1-screen viewport optimization
+- 2-digit room code system (10-99)
