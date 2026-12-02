@@ -175,12 +175,14 @@ export function useGameSocket() {
     (params: {
       seerChoice?: { targetPlayerId?: string; checkGraveyard?: boolean };
       thiefChoice?: { targetPlayerId: string };
+      graveRobberChoice?: { graveyardIndex: 0 | 1 };
       isReady?: boolean;
     }) => {
       sendAction({
         type: 'SUBMIT_NIGHT_ACTION',
         seerChoice: params.seerChoice,
         thiefChoice: params.thiefChoice,
+        graveRobberChoice: params.graveRobberChoice,
         isReady: params.isReady,
       });
     },

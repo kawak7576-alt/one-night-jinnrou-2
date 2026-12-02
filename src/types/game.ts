@@ -6,6 +6,7 @@ export type RoleId =
   | 'baker'
   | 'red_riding_hood'
   | 'mayor'
+  | 'grave_robber'
   | 'werewolf'
   | 'great_werewolf'
   | 'tanner'
@@ -127,6 +128,20 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     badgeClass: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50',
     icon: '🎩',
   },
+  grave_robber: {
+    id: 'grave_robber',
+    name: '墓荒らし',
+    nameEn: 'Grave Robber',
+    team: 'villager',
+    teamName: '村人陣営',
+    description: '墓地にある役職のうち、一つを自分の役職と交換しようとします',
+    nightInstruction: '墓地①か墓地②を指定し、その役職と75％の確率で交換できます。',
+    color: 'emerald',
+    accentBg: 'from-emerald-950/60 to-slate-950',
+    borderClass: 'border-emerald-500/60',
+    badgeClass: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50',
+    icon: '🪦',
+  },
   werewolf: {
     id: 'werewolf',
     name: '人狼',
@@ -215,6 +230,8 @@ export interface PlayerFullResultInfo {
   bakerRecipientName?: string;
   receivedBomb?: boolean;
   bomberTargetName?: string;
+  graveRobberSuccess?: boolean;
+  graveRobberTargetRole?: RoleId;
 }
 
 export interface ThiefSwapHistory {
@@ -223,6 +240,14 @@ export interface ThiefSwapHistory {
   targetId: string;
   targetName: string;
   stolenRole: RoleId;
+}
+
+export interface GraveRobberActionHistory {
+  playerId: string;
+  playerName: string;
+  graveyardIndex: 0 | 1;
+  targetRole: RoleId;
+  success: boolean;
 }
 
 export interface BakerDeliveryHistory {
@@ -286,6 +311,7 @@ export interface GameResultInfo {
   werewolfRevenge?: WerewolfRevengeInfo | null;
   bakerDeliveries?: BakerDeliveryHistory[];
   bomberTargets?: BomberTargetHistory[];
+  graveRobberActions?: GraveRobberActionHistory[];
 }
 
 export interface ClientGameState {
@@ -303,6 +329,11 @@ export interface ClientGameState {
   myKnownGraveyard?: RoleId[];
   mySeenWerewolf?: { id: string; name: string } | null;
   myBombTarget?: { id: string; name: string } | null;
+  myGraveRobberResult?: {
+    graveyardIndex: 0 | 1;
+    targetRole: RoleId;
+    success: boolean;
+  } | null;
   myNightTargetResult?: {
     targetId: string;
     targetName: string;
@@ -371,6 +402,7 @@ export type ClientAction =
       type: 'SUBMIT_NIGHT_ACTION';
       seerChoice?: { targetPlayerId?: string; checkGraveyard?: boolean };
       thiefChoice?: { targetPlayerId: string };
+      graveRobberChoice?: { graveyardIndex: 0 | 1 };
       isReady?: boolean;
     }
   | { type: 'END_DISCUSSION' }

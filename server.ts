@@ -17,6 +17,7 @@ import {
   WerewolfRevengeInfo,
   BakerDeliveryHistory,
   BomberTargetHistory,
+  GraveRobberActionHistory,
   ROLES,
   RoomCustomImages,
   GameMemoState,
@@ -39,6 +40,7 @@ interface InternalPlayer {
   nightSubmitted?: boolean;
   seerChoice?: { targetPlayerId?: string; checkGraveyard?: boolean };
   thiefChoice?: { targetPlayerId: string; timestamp: number };
+  graveRobberChoice?: { graveyardIndex: 0 | 1; targetRole: RoleId; success: boolean; timestamp: number };
   redRidingHoodSeenWolf?: { id: string; name: string } | null;
   bomberTarget?: { id: string; name: string } | null;
 }
@@ -76,6 +78,7 @@ interface InternalRoom {
   bakerDeliveries?: BakerDeliveryHistory[];
   bombTargetIds?: string[];
   bomberTargets?: BomberTargetHistory[];
+  graveRobberActions?: GraveRobberActionHistory[];
 }
 
 const rooms = new Map<string, InternalRoom>();
@@ -90,6 +93,7 @@ function getDefaultRoleConfig(playerCount: number): Record<RoleId, number> {
     baker: 0,
     red_riding_hood: 0,
     mayor: 0,
+    grave_robber: 0,
     werewolf: 1,
     great_werewolf: 0,
     tanner: 0,
@@ -253,6 +257,15 @@ function getSanitizedStateForPlayer(room: InternalRoom, player: InternalPlayer):
       ? player.bomberTarget ?? null
       : undefined;
 
+  const myGraveRobberResult =
+    room.phase === 'NIGHT' && player.initialRole === 'grave_robber' && player.graveRobberChoice
+      ? {
+          graveyardIndex: player.graveRobberChoice.graveyardIndex,
+          targetRole: player.graveRobberChoice.targetRole,
+          success: player.graveRobberChoice.success,
+        }
+      : undefined;
+
   // Discussion & Voting counts
   const discussionReadyCount = room.players.filter((p) => p.isReady).length;
   const votingReadyCount = room.players.filter(
@@ -297,6 +310,7 @@ function getSanitizedStateForPlayer(room: InternalRoom, player: InternalPlayer):
           werewolfRevenge: room.werewolfRevengeResult,
           bakerDeliveries: room.bakerDeliveries || [],
           bomberTargets: room.bomberTargets || [],
+          graveRobberActions: room.graveRobberActions || [],
           allPlayers: room.players.map((p) => {
             let votedForName = '未投票';
             if (p.votedFor === 'PEACE') {
@@ -310,6 +324,7 @@ function getSanitizedStateForPlayer(room: InternalRoom, player: InternalPlayer):
             const deliverySent = (room.bakerDeliveries || []).find((d) => d.bakerId === p.id);
             const bombReceived = (room.bomberTargets || []).find((b) => b.targetId === p.id);
             const bombSent = (room.bomberTargets || []).find((b) => b.bomberId === p.id);
+            const grAction = (room.graveRobberActions || []).find((g) => g.playerId === p.id);
             return {
               id: p.id,
               name: p.name,
@@ -322,6 +337,8 @@ function getSanitizedStateForPlayer(room: InternalRoom, player: InternalPlayer):
               bakerRecipientName: deliverySent ? deliverySent.recipientName : undefined,
               receivedBomb: !!bombReceived,
               bomberTargetName: bombSent ? bombSent.targetName : undefined,
+              graveRobberSuccess: grAction ? grAction.success : undefined,
+              graveRobberTargetRole: grAction ? grAction.targetRole : undefined,
             };
           }),
         }
@@ -340,6 +357,7 @@ function getSanitizedStateForPlayer(room: InternalRoom, player: InternalPlayer):
     myKnownGraveyard,
     mySeenWerewolf,
     myBombTarget,
+    myGraveRobberResult,
     myNightTargetResult,
     hasSubmittedNightAction: !!player.nightSubmitted,
     discussionStartedAt: room.discussionStartedAt,
@@ -399,6 +417,32 @@ function processNightCompletion(room: InternalRoom) {
   }
 
   room.thiefSwaps = thiefSwaps;
+
+  // Grave Robber swaps execute AFTER Thief swaps so Thief still steals 'grave_robber'
+  // while Grave Robber swaps their role with the chosen graveyard card (75% chance).
+  const graveRobbers = room.players
+    .filter((p) => p.initialRole === 'grave_robber' && p.graveRobberChoice)
+    .sort((a, b) => (a.graveRobberChoice!.timestamp || 0) - (b.graveRobberChoice!.timestamp || 0));
+
+  const graveRobberActions: GraveRobberActionHistory[] = [];
+  for (const gr of graveRobbers) {
+    const choice = gr.graveRobberChoice!;
+    const idx = choice.graveyardIndex;
+    const graveyardRole = room.graveyard[idx];
+    graveRobberActions.push({
+      playerId: gr.id,
+      playerName: gr.name,
+      graveyardIndex: idx,
+      targetRole: choice.targetRole,
+      success: choice.success,
+    });
+    if (choice.success && graveyardRole && gr.currentRole) {
+      const prevRole = gr.currentRole;
+      gr.currentRole = graveyardRole;
+      room.graveyard[idx] = prevRole;
+    }
+  }
+  room.graveRobberActions = graveRobberActions;
 
   // Reset ready flags for day discussion
   room.players.forEach((p) => {
@@ -1233,6 +1277,7 @@ async function startServer() {
         baker: 'anime_baker.png',
         red_riding_hood: 'anime_red_riding_hood.png',
         mayor: 'anime_mayor.png',
+        grave_robber: 'anime_grave_robber.png',
         werewolf: 'anime_werewolf_1791111641708.jpg',
         great_werewolf: 'anime_greatwolf_1791111655849.jpg',
         tanner: 'anime_tanner_1791111671092.jpg',
@@ -1498,6 +1543,7 @@ Included Features:
             p.nightSubmitted = false;
             p.seerChoice = undefined;
             p.thiefChoice = undefined;
+            p.graveRobberChoice = undefined;
             p.redRidingHoodSeenWolf = undefined;
             p.bomberTarget = undefined;
             p.votedFor = null;
@@ -1506,6 +1552,7 @@ Included Features:
 
           room.graveyard = [shuffled[room.players.length], shuffled[room.players.length + 1]];
           room.thiefSwaps = [];
+          room.graveRobberActions = [];
           room.sharedMemo = undefined;
           room.gameRound = (room.gameRound || 0) + 1;
           room.redRidingHoodSeenWolfIds = [];
@@ -1602,6 +1649,23 @@ Included Features:
               targetPlayerId: action.thiefChoice.targetPlayerId,
               timestamp: Date.now(),
             };
+          }
+          if (
+            action.graveRobberChoice &&
+            player.initialRole === 'grave_robber' &&
+            !player.graveRobberChoice &&
+            (action.graveRobberChoice.graveyardIndex === 0 || action.graveRobberChoice.graveyardIndex === 1)
+          ) {
+            const idx = action.graveRobberChoice.graveyardIndex;
+            const targetRole = room.graveyard[idx];
+            if (targetRole) {
+              player.graveRobberChoice = {
+                graveyardIndex: idx,
+                targetRole,
+                success: Math.random() < 0.75,
+                timestamp: Date.now(),
+              };
+            }
           }
 
           if (action.isReady === true) {
@@ -1769,6 +1833,7 @@ Included Features:
           }
           room.graveyard = [];
           room.thiefSwaps = [];
+          room.graveRobberActions = [];
           room.executedPlayerIds = [];
           room.votedExecutedPlayerIds = [];
           room.isPeaceVillage = false;
@@ -1795,6 +1860,7 @@ Included Features:
             p.nightSubmitted = false;
             p.seerChoice = undefined;
             p.thiefChoice = undefined;
+            p.graveRobberChoice = undefined;
             p.redRidingHoodSeenWolf = undefined;
             p.bomberTarget = undefined;
             p.votedFor = null;

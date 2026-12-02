@@ -475,7 +475,7 @@ export const ResultView: React.FC<ResultViewProps> = ({
                       </div>
                     </div>
 
-                    {isSwapped && (
+                    {isSwapped ? (
                       <>
                         <span className="text-amber-400 font-black text-sm">➔</span>
                         <div className="flex items-center gap-2">
@@ -485,11 +485,17 @@ export const ResultView: React.FC<ResultViewProps> = ({
                             className="w-10 h-14 rounded-lg object-cover border-2 border-amber-400 shadow-sm animate-pulse"
                           />
                           <div>
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1 flex-wrap">
                               <span className="text-[9px] text-amber-400 font-bold">最終役職</span>
-                              <span className="text-[8px] bg-amber-500/20 text-amber-300 px-1 rounded font-bold border border-amber-500/30">
-                                怪盗交換
-                              </span>
+                              {player.graveRobberSuccess ? (
+                                <span className="text-[8px] bg-emerald-500/20 text-emerald-300 px-1 rounded font-bold border border-emerald-500/30">
+                                  墓地交換
+                                </span>
+                              ) : (
+                                <span className="text-[8px] bg-amber-500/20 text-amber-300 px-1 rounded font-bold border border-amber-500/30">
+                                  怪盗交換
+                                </span>
+                              )}
                             </div>
                             <div className="text-xs font-black text-amber-300 font-pop">
                               {finalRole.name}
@@ -500,7 +506,11 @@ export const ResultView: React.FC<ResultViewProps> = ({
                           </div>
                         </div>
                       </>
-                    )}
+                    ) : player.graveRobberSuccess === false && player.graveRobberTargetRole ? (
+                      <div className="text-[10px] text-rose-300 bg-rose-950/40 px-2.5 py-1 rounded-xl border border-rose-500/30 font-bold">
+                        🪦 墓地交換失敗（対象: {ROLES[player.graveRobberTargetRole].name}）
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               );
@@ -550,6 +560,46 @@ export const ResultView: React.FC<ResultViewProps> = ({
                 怪盗【{swap.thiefName}】は【{swap.targetName}】の役職（{ROLES[swap.stolenRole].name}）と交換しました。
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Grave Robber History (if any) */}
+        {result.graveRobberActions && result.graveRobberActions.length > 0 && (
+          <div className="bg-slate-900/95 border-2 border-emerald-500/40 rounded-3xl p-4 shadow-xl space-y-2 pop-card">
+            <div className="font-black text-emerald-300 font-pop flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs">
+                <span className="text-base">🪦</span>
+                <span>墓荒らしの略奪記録 🐾</span>
+              </div>
+              <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30 font-bold">
+                成功率75%
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {result.graveRobberActions.map((gr, idx) => (
+                <div
+                  key={idx}
+                  className="bg-slate-950 p-2.5 rounded-2xl border border-emerald-500/20 text-xs text-slate-200 flex flex-wrap items-center justify-between gap-2 shadow-sm"
+                >
+                  <div className="flex items-center gap-1.5 font-bold text-[11px]">
+                    <span className="text-emerald-400">🪦 墓荒らし【{gr.playerName}】</span>
+                    <span className="text-slate-400">➔</span>
+                    <span className="text-amber-200">
+                      {gr.graveyardIndex === 0 ? '墓地①' : '墓地②'}（{ROLES[gr.targetRole].name}）
+                    </span>
+                  </div>
+                  <span
+                    className={`text-[10px] px-2.5 py-0.5 rounded-full border font-bold ${
+                      gr.success
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                        : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                    }`}
+                  >
+                    {gr.success ? '✨ 交換成功！' : '💨 交換失敗'}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

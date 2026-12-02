@@ -18,6 +18,7 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({ onClose }) => {
     'baker',
     'red_riding_hood',
     'mayor',
+    'grave_robber',
     'werewolf',
     'great_werewolf',
     'tanner',
@@ -55,7 +56,7 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({ onClose }) => {
 
           <div className="space-y-3">
             <h4 className="font-black text-amber-200 text-xs tracking-wider font-pop">
-              登場するワンコ役職（全11種）
+              登場するワンコ役職（全12種）
             </h4>
 
             {roleList.map((rid) => {
@@ -123,6 +124,10 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({ onClose }) => {
               <li>
                 <strong className="text-orange-400">ボマー（第三陣営）の勝利:</strong>
                 夜に村人陣営の誰かへ自動で仕掛けた爆弾の相手を投票で処刑できれば勝利！怪盗が爆弾を仕掛けられたあとに人狼や吊人になっていた場合、その相手を処刑するとボマーと村人陣営（または吊人）の同時勝利になります。
+              </li>
+              <li>
+                <strong className="text-emerald-400">墓荒らしの交換ルール:</strong>
+                夜に墓地①・②のどちらかを選び、75%の確率でその役職と交換します。成功時は交換先の役職の陣営、失敗時は墓荒らしのまま村人陣営として勝利を目指します。
               </li>
             </ul>
           </div>

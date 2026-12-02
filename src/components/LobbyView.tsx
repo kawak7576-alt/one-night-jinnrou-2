@@ -588,7 +588,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       {/* Feature Badges - single clean row */}
       <div className="mt-2.5 flex items-center justify-center gap-2 text-center text-[10px] text-amber-200/70 font-bold">
         <span className="bg-slate-900/80 px-2 py-0.5 rounded-xl border border-amber-500/20">🐶 3〜8人対応</span>
-        <span className="bg-slate-900/80 px-2 py-0.5 rounded-xl border border-amber-500/20">✨ 11役職</span>
+        <span className="bg-slate-900/80 px-2 py-0.5 rounded-xl border border-amber-500/20">✨ 12役職</span>
         <span className="bg-slate-900/80 px-2 py-0.5 rounded-xl border border-amber-500/20">🔒 秘密保護</span>
       </div>
 

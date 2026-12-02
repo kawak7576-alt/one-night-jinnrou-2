@@ -9,6 +9,7 @@ interface NightViewProps {
   onSubmitAction: (params: {
     seerChoice?: { targetPlayerId?: string; checkGraveyard?: boolean };
     thiefChoice?: { targetPlayerId: string };
+    graveRobberChoice?: { graveyardIndex: 0 | 1 };
     isReady?: boolean;
   }) => void;
 }
@@ -58,6 +59,15 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
     setThiefTargetId(targetId);
     onSubmitAction({
       thiefChoice: { targetPlayerId: targetId },
+      isReady: false,
+    });
+  };
+
+  const handleGraveRobberPick = (graveyardIndex: 0 | 1) => {
+    if (gameState.myGraveRobberResult) return;
+    sound.playCardFlip();
+    onSubmitAction({
+      graveRobberChoice: { graveyardIndex },
       isReady: false,
     });
   };
@@ -509,6 +519,140 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
               </div>
             )}
 
+            {/* Grave Robber (墓荒らし) */}
+            {myRole.id === 'grave_robber' && (
+              <div className="space-y-3">
+                <div className="text-xs font-bold text-emerald-300 flex items-center justify-between gap-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <span>🪦</span>
+                    <span>墓地①か墓地②を選んでめくってください</span>
+                  </span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-black">
+                    成功率 75%
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {([0, 1] as const).map((idx) => {
+                    const label = idx === 0 ? '墓地①' : '墓地②';
+                    const grResult = gameState.myGraveRobberResult;
+                    const isPicked = grResult?.graveyardIndex === idx;
+                    const isOtherPicked = !!grResult && !isPicked;
+
+                    if (isPicked && grResult) {
+                      const revealedRole = ROLES[grResult.targetRole];
+                      return (
+                        <div
+                          key={idx}
+                          className={`rounded-2xl p-2.5 border-2 flex flex-col items-center text-center animate-flip-in shadow-xl ${
+                            grResult.success
+                              ? 'bg-emerald-950/60 border-emerald-400'
+                              : 'bg-rose-950/50 border-rose-400/80'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between w-full mb-1.5">
+                            <span className="text-[10px] font-black text-amber-300 font-pop">
+                              {label}
+                            </span>
+                            <span
+                              className={`text-[9px] px-1.5 py-0.5 rounded-full font-black ${
+                                grResult.success
+                                  ? 'bg-emerald-500 text-slate-950'
+                                  : 'bg-rose-500 text-white'
+                              }`}
+                            >
+                              {grResult.success ? '交換成功' : '交換失敗'}
+                            </span>
+                          </div>
+                          <img
+                            src={ROLE_IMAGES[grResult.targetRole]}
+                            alt={revealedRole.name}
+                            className="w-16 h-22 rounded-xl object-cover border-2 border-amber-400 shadow-md mb-1.5"
+                          />
+                          <div className="text-xs font-black text-white font-pop">
+                            {revealedRole.name}
+                          </div>
+                          <div className="text-[9px] text-slate-300 font-bold">
+                            {revealedRole.teamName}
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        disabled={!!grResult}
+                        onClick={() => handleGraveRobberPick(idx)}
+                        className={`rounded-2xl p-4 border-2 flex flex-col items-center justify-center text-center transition min-h-[164px] ${
+                          isOtherPicked
+                            ? 'bg-slate-950/40 border-slate-800 opacity-45 cursor-default'
+                            : 'bg-gradient-to-b from-slate-900 to-indigo-950/80 hover:from-indigo-950 hover:to-slate-900 border-emerald-500/50 hover:border-amber-400 active:scale-95 shadow-lg cursor-pointer'
+                        }`}
+                      >
+                        <div className="w-12 h-12 rounded-2xl bg-slate-900/90 border border-amber-400/40 flex items-center justify-center text-2xl mb-2 shadow">
+                          🪦
+                        </div>
+                        <div className="text-sm font-black text-amber-200 font-pop mb-1">
+                          {label}
+                        </div>
+                        <div className="text-[10px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-bold">
+                          {isOtherPicked ? '未選択' : 'タップしてめくる'}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {gameState.myGraveRobberResult && (
+                  <div
+                    className={`p-3 rounded-2xl border-2 text-center space-y-1.5 animate-fade-in ${
+                      gameState.myGraveRobberResult.success
+                        ? 'bg-emerald-950/60 border-emerald-400/80'
+                        : 'bg-rose-950/50 border-rose-500/70'
+                    }`}
+                  >
+                    {gameState.myGraveRobberResult.success ? (
+                      <>
+                        <div className="text-sm font-black text-emerald-300 font-pop">
+                          ✨ 交換の成功！
+                        </div>
+                        <div className="text-xs text-white font-bold leading-relaxed">
+                          {gameState.myGraveRobberResult.graveyardIndex === 0 ? '墓地①' : '墓地②'}の【
+                          <span className="text-amber-300">
+                            {ROLES[gameState.myGraveRobberResult.targetRole].name}
+                          </span>
+                          】と自分の役職を交換しました！
+                        </div>
+                        <p className="text-[10px] text-emerald-200/90 leading-relaxed">
+                          あなたは「{ROLES[gameState.myGraveRobberResult.targetRole].name}（
+                          {ROLES[gameState.myGraveRobberResult.targetRole].teamName}
+                          ）」になり、勝利条件も交換先の役職を参照します。
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <div className="text-sm font-black text-rose-300 font-pop">
+                          💨 交換の失敗…
+                        </div>
+                        <div className="text-xs text-white font-bold leading-relaxed">
+                          {gameState.myGraveRobberResult.graveyardIndex === 0 ? '墓地①' : '墓地②'}は【
+                          <span className="text-amber-300">
+                            {ROLES[gameState.myGraveRobberResult.targetRole].name}
+                          </span>
+                          】でしたが、略奪に失敗しました。
+                        </div>
+                        <p className="text-[10px] text-rose-200/90 leading-relaxed">
+                          あなたは「墓荒らし（村人陣営）」のままです。村人陣営として勝利を目指しましょう！
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Bomber (ボマー) */}
             {myRole.id === 'bomber' && (
               <div className="bg-slate-950 p-3.5 rounded-2xl border border-orange-500/40 text-center space-y-2.5 text-xs">
@@ -615,6 +759,7 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
                   isSubmitted ||
                   (myRole.id === 'seer' && !seerActionTaken) ||
                   (myRole.id === 'thief' && !thiefTargetId) ||
+                  (myRole.id === 'grave_robber' && !gameState.myGraveRobberResult) ||
                   (gameState.hasReceivedBread && !isBreadConfirmed) ||
                   (gameState.hasReceivedBomb && !isBombConfirmed)
                 }
@@ -623,6 +768,7 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
                     ? 'bg-slate-800 text-slate-400 cursor-not-allowed border border-slate-700'
                     : (myRole.id === 'seer' && !seerActionTaken) ||
                       (myRole.id === 'thief' && !thiefTargetId) ||
+                      (myRole.id === 'grave_robber' && !gameState.myGraveRobberResult) ||
                       (gameState.hasReceivedBread && !isBreadConfirmed) ||
                       (gameState.hasReceivedBomb && !isBombConfirmed)
                     ? 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
@@ -637,6 +783,8 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
                     ? '占う対象を選んでください 🔮'
                     : (myRole.id === 'thief' && !thiefTargetId)
                     ? '交換相手を選んでください 🎭'
+                    : (myRole.id === 'grave_robber' && !gameState.myGraveRobberResult)
+                    ? '墓地①か墓地②を選んでください 🪦'
                     : (gameState.hasReceivedBread && !isBreadConfirmed)
                     ? '届いたパンを確認してください 🍞'
                     : (gameState.hasReceivedBomb && !isBombConfirmed)
