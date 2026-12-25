@@ -240,6 +240,7 @@ const ROLE_ORDER: RoleId[] = [
   'grave_robber',
   'werewolf',
   'great_werewolf',
+  'madman',
   'tanner',
   'bomber',
 ];

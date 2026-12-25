@@ -467,6 +467,22 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
               </div>
             )}
 
+            {/* Madman (狂人) */}
+            {myRole.id === 'madman' && (
+              <div className="bg-slate-950 p-3.5 rounded-2xl border border-rose-500/40 text-center space-y-2 text-xs">
+                <div className="font-bold text-rose-400 flex items-center justify-center gap-1.5 text-sm font-pop">
+                  <span>😈 狂人の心得</span>
+                </div>
+                <p className="text-slate-200 text-[11px] leading-relaxed">
+                  夜のアクションはありません。誰が人狼かは分かりませんが、プレイヤーに人狼がいる場合は自分が処刑されてでも人狼を守りましょう！
+                </p>
+                <div className="text-[10px] text-amber-200/90 bg-rose-950/30 p-2 rounded-xl border border-rose-500/20 leading-relaxed">
+                  ※ 占い師には「村人」と判定されます。<br />
+                  ※ 人狼が1人もプレイヤーにいない場合は「村人陣営」になるため、平和村を目指して誰も処刑しないようにしましょう！
+                </div>
+              </div>
+            )}
+
             {/* Baker (パン屋) */}
             {myRole.id === 'baker' && (
               <div className="bg-slate-950 p-3.5 rounded-2xl border border-amber-500/40 text-center space-y-2 text-xs">
@@ -662,19 +678,26 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
                 {gameState.myBombTarget ? (
                   <div className="space-y-2">
                     <p className="text-[11px] text-slate-300">
-                      あなたが今夜爆弾を仕掛けたプレイヤー:
+                      {gameState.myBombTarget.id === gameState.myPlayerId
+                        ? '今夜はあなた自身に爆弾が仕掛けられました！'
+                        : 'あなたが今夜爆弾を仕掛けたプレイヤー:'}
                     </p>
                     <div className="inline-flex items-center gap-2 px-4 py-2 bg-orange-950/80 border-2 border-orange-500/60 text-orange-200 rounded-2xl text-sm font-black shadow-md font-pop">
                       <span>💣</span>
-                      <span>{gameState.myBombTarget.name}</span>
+                      <span>
+                        {gameState.myBombTarget.name}
+                        {gameState.myBombTarget.id === gameState.myPlayerId ? '（あなた自身）' : ''}
+                      </span>
                     </div>
                     <p className="text-[10px] text-orange-200/80 leading-relaxed bg-orange-950/30 p-2 rounded-xl border border-orange-500/20">
-                      ※ このプレイヤーを投票で処刑できればボマー陣営の勝利！怪盗と入れ替わっていても、このプレイヤー本人が処刑されれば勝利です。
+                      {gameState.myBombTarget.id === gameState.myPlayerId
+                        ? '※ 自分に爆弾が仕掛けられたため、吊人のように自分が投票で処刑されればボマーの勝利です！'
+                        : '※ このプレイヤーを投票で処刑できればボマー陣営の勝利！（対象は人狼陣営・吊人・怪盗・墓荒らし以外から自分を含めてランダムに選ばれます）'}
                     </p>
                   </div>
                 ) : (
                   <div className="text-xs text-orange-300 bg-orange-950/30 p-2.5 rounded-xl border border-orange-500/30 font-bold">
-                    爆弾を仕掛けられる相手（人狼・吊人以外）がいませんでした。
+                    爆弾を仕掛けられる対象（人狼陣営・吊人・怪盗・墓荒らし以外）がいませんでした。
                   </div>
                 )}
               </div>
@@ -726,7 +749,9 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
                       <span>爆弾が仕掛けられました！</span>
                     </div>
                     <div className="text-[11px] text-slate-200 leading-snug">
-                      何者か（ボマー）によって、あなたに爆弾が仕掛けられたようです…！自分が処刑されるとボマーの勝利になります。
+                      {myRole.id === 'bomber' && gameState.myBombTarget?.id === gameState.myPlayerId
+                        ? 'あなた自身に爆弾が仕掛けられました！吊人のように自分が処刑されるとボマーの勝利になります。'
+                        : '何者か（ボマー）によって、あなたに爆弾が仕掛けられたようです…！自分が処刑されるとボマーの勝利になります。'}
                     </div>
                   </div>
                 </div>

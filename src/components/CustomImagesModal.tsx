@@ -285,6 +285,7 @@ export const CustomImagesModal: React.FC<CustomImagesModalProps> = ({ onClose, o
     'grave_robber',
     'werewolf',
     'great_werewolf',
+    'madman',
     'tanner',
     'bomber',
   ];

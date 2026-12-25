@@ -9,6 +9,7 @@ export type RoleId =
   | 'grave_robber'
   | 'werewolf'
   | 'great_werewolf'
+  | 'madman'
   | 'tanner'
   | 'bomber';
 
@@ -170,6 +171,20 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     badgeClass: 'bg-rose-500/20 text-rose-400 border-rose-500/50',
     icon: '🩸',
   },
+  madman: {
+    id: 'madman',
+    name: '狂人',
+    nameEn: 'Madman',
+    team: 'werewolf',
+    teamName: '人狼陣営',
+    description: '人狼陣営の村人です。自分が処刑されてでも人狼を守りましょう。',
+    nightInstruction: '何もすることはありません。静かに夜が明けるのを待ちましょう。',
+    color: 'rose',
+    accentBg: 'from-rose-950/80 to-slate-950',
+    borderClass: 'border-rose-500/60',
+    badgeClass: 'bg-rose-500/20 text-rose-400 border-rose-500/50',
+    icon: '😈',
+  },
   tanner: {
     id: 'tanner',
     name: '吊人',
@@ -190,7 +205,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     nameEn: 'Bomber',
     team: 'bomber',
     teamName: 'ボマー陣営',
-    description: 'ランダムに他のプレイヤーへ爆弾を仕掛け、そのプレイヤーを処刑できれば勝利です。',
+    description: '人狼陣営・吊人・怪盗・墓荒らし以外（自分を含む）からランダムに1人へ爆弾を仕掛け、そのプレイヤーを処刑できれば勝利です。',
     nightInstruction: '爆弾を仕掛けたプレイヤーを確認して、夜が明けるのを待ちましょう。',
     color: 'orange',
     accentBg: 'from-orange-950/90 to-slate-950',

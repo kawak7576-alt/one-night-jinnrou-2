@@ -398,6 +398,10 @@ export const ResultView: React.FC<ResultViewProps> = ({
               const initRole = ROLES[player.initialRole];
               const finalRole = ROLES[player.finalRole];
               const isSwapped = player.initialRole !== player.finalRole;
+              const hasWerewolvesInPlayers = result.allPlayers.some(
+                (p) => p.finalRole === 'werewolf' || p.finalRole === 'great_werewolf'
+              );
+              const isMadmanAsVillager = player.finalRole === 'madman' && !hasWerewolvesInPlayers;
 
               return (
                 <div
@@ -459,7 +463,7 @@ export const ResultView: React.FC<ResultViewProps> = ({
                   </div>
 
                   {/* Role Transition with Dog Cards */}
-                  <div className="flex items-center gap-3 pt-2 border-t border-slate-800/80">
+                  <div className="flex items-center gap-3 pt-2 border-t border-slate-800/80 flex-wrap">
                     <div className="flex items-center gap-2">
                       <img
                         src={ROLE_IMAGES[player.initialRole]}
@@ -511,6 +515,12 @@ export const ResultView: React.FC<ResultViewProps> = ({
                         🪦 墓地交換失敗（対象: {ROLES[player.graveRobberTargetRole].name}）
                       </div>
                     ) : null}
+
+                    {isMadmanAsVillager && (
+                      <div className="text-[10px] text-emerald-300 bg-emerald-950/50 px-2.5 py-1 rounded-xl border border-emerald-500/40 font-bold">
+                        🕊️ 人狼不在のため村人陣営扱い
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -669,7 +679,11 @@ export const ResultView: React.FC<ResultViewProps> = ({
                     <div className="flex items-center gap-2 font-bold text-[11px]">
                       <span className="text-orange-400">💣 ボマー【{bomb.bomberName}】</span>
                       <span className="text-slate-400">➔</span>
-                      <span className="text-amber-200">【{bomb.targetName}】に設置</span>
+                      <span className="text-amber-200">
+                        {bomb.bomberId === bomb.targetId
+                          ? '【自身】に設置'
+                          : `【${bomb.targetName}】に設置`}
+                      </span>
                     </div>
                     <span
                       className={`text-[10px] px-2.5 py-0.5 rounded-full border font-bold ${

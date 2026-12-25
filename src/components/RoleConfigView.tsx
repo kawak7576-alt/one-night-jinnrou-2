@@ -36,6 +36,7 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
     'grave_robber',
     'werewolf',
     'great_werewolf',
+    'madman',
     'tanner',
     'bomber',
   ];
@@ -65,6 +66,7 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
       hunter: 0,
       werewolf: 1,
       great_werewolf: 0,
+      madman: 0,
       tanner: 0,
       bomber: 0,
     };

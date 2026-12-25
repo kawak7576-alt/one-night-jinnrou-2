@@ -21,6 +21,7 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({ onClose }) => {
     'grave_robber',
     'werewolf',
     'great_werewolf',
+    'madman',
     'tanner',
     'bomber',
   ];
@@ -56,7 +57,7 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({ onClose }) => {
 
           <div className="space-y-3">
             <h4 className="font-black text-amber-200 text-xs tracking-wider font-pop">
-              登場するワンコ役職（全12種）
+              登場するワンコ役職（全13種）
             </h4>
 
             {roleList.map((rid) => {
@@ -123,11 +124,15 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({ onClose }) => {
               </li>
               <li>
                 <strong className="text-orange-400">ボマー（第三陣営）の勝利:</strong>
-                夜に村人陣営の誰かへ自動で仕掛けた爆弾の相手を投票で処刑できれば勝利！怪盗が爆弾を仕掛けられたあとに人狼や吊人になっていた場合、その相手を処刑するとボマーと村人陣営（または吊人）の同時勝利になります。
+                夜に人狼陣営（人狼・大狼・狂人）・吊人・怪盗・墓荒らし以外から自分を含めて完全ランダムに1人へ自動で爆弾を仕掛け、そのプレイヤーを投票で処刑できれば勝利！自分自身に仕掛けた場合は吊人のように自分が処刑されれば勝利となります。
               </li>
               <li>
                 <strong className="text-emerald-400">墓荒らしの交換ルール:</strong>
                 夜に墓地①・②のどちらかを選び、75%の確率でその役職と交換します。成功時は交換先の役職の陣営、失敗時は墓荒らしのまま村人陣営として勝利を目指します。
+              </li>
+              <li>
+                <strong className="text-rose-400">狂人の陣営ルール:</strong>
+                プレイヤーに人狼・大狼がいる場合は人狼陣営となり、自分が処刑されてでも人狼を守れば勝利となります（誰が人狼かは分かりません／占い師には「村人」と判定されます）。人狼・大狼が1人もいない場合は村人陣営になるため、平和村を目指して誰も処刑しないようにすると村人陣営＆狂人の勝利となります。
               </li>
             </ul>
           </div>
