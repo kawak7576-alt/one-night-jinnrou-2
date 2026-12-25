@@ -96,6 +96,7 @@ function getDefaultRoleConfig(playerCount: number): Record<RoleId, number> {
     grave_robber: 0,
     werewolf: 1,
     great_werewolf: 0,
+    madman: 0,
     tanner: 0,
     bomber: 0,
   };
@@ -232,7 +233,7 @@ function getSanitizedStateForPlayer(room: InternalRoom, player: InternalPlayer):
         myNightTargetResult = {
           targetId: target.id,
           targetName: target.name,
-          role: target.initialRole,
+          role: target.initialRole === 'madman' ? 'villager' : target.initialRole,
         };
       }
     } else if (player.initialRole === 'thief' && player.thiefChoice?.targetPlayerId) {
@@ -764,24 +765,32 @@ function evaluateGameResult(room: InternalRoom) {
   const werewolvesInVillage = room.players.filter(
     (p) => p.currentRole === 'werewolf' || p.currentRole === 'great_werewolf'
   );
+  const madmanInVillage = room.players.some((p) => p.currentRole === 'madman');
 
   if (werewolvesInVillage.length === 0 && room.isPeaceVillage) {
-    // Peace Village and no werewolves existed:
+    // Peace Village and no werewolves existed (Madman also wins as Villager team):
     room.winnerTeam = 'villager';
-    room.winnerTitle = '村人陣営の勝利！（平和村達成）';
-    room.winnerReason =
-      '村に人狼・大狼が1人もおらず、誰も処刑されなかったため、平和村となり村人陣営の勝利です！';
+    room.winnerTitle = madmanInVillage
+      ? '村人陣営＆狂人の勝利！（平和村達成）'
+      : '村人陣営の勝利！（平和村達成）';
+    room.winnerReason = madmanInVillage
+      ? '村に人狼・大狼が1人もおらず、誰も処刑されなかったため、平和村となり村人陣営と狂人の勝利です！'
+      : '村に人狼・大狼が1人もおらず、誰も処刑されなかったため、平和村となり村人陣営の勝利です！';
   } else if (werewolvesInVillage.length > 0) {
     room.winnerTeam = 'werewolf';
     room.winnerTitle = '人狼陣営の勝利！';
-    room.winnerReason =
-      '人狼・大狼が1人も処刑されなかったため、人狼陣営の完全勝利です！';
+    room.winnerReason = madmanInVillage
+      ? '人狼・大狼が1人も処刑されなかったため、人狼陣営と狂人の勝利です！'
+      : '人狼・大狼が1人も処刑されなかったため、人狼陣営の完全勝利です！';
   } else {
-    // No werewolves, but innocent villager was executed:
+    // No werewolves, but someone was executed:
     room.winnerTeam = 'werewolf';
-    room.winnerTitle = '人狼陣営の勝利！';
-    room.winnerReason =
-      '人狼がいない平和村だったにもかかわらず、無実の村人を処刑してしまったため敗北しました。';
+    room.winnerTitle = madmanInVillage
+      ? '人狼陣営の勝利！（村人・狂人敗北）'
+      : '人狼陣営の勝利！';
+    room.winnerReason = madmanInVillage
+      ? '村に人狼・大狼がおらず狂人も村人陣営でしたが、平和村を達成できず処刑を行ってしまったため敗北しました。'
+      : '人狼がいない平和村だったにもかかわらず、無実の村人を処刑してしまったため敗北しました。';
   }
 
   finishGame(room);
@@ -1280,6 +1289,7 @@ async function startServer() {
         grave_robber: 'anime_grave_robber.png',
         werewolf: 'anime_werewolf_1791111641708.jpg',
         great_werewolf: 'anime_greatwolf_1791111655849.jpg',
+        madman: 'anime_madman.png',
         tanner: 'anime_tanner_1791111671092.jpg',
         bomber: 'anime_bomber.png',
       };
@@ -1600,20 +1610,20 @@ Included Features:
             }
           }
 
-          // Bomber logic: plant a bomb on a random other player (excluding Werewolf, Great Werewolf, Tanner, Bomber)
+          // Bomber logic: plant a bomb on a random player (including self),
+          // excluding Werewolf team (werewolf, great_werewolf, madman), Tanner, Thief, and Grave Robber
           const bomberPlayers = room.players.filter((p) => p.initialRole === 'bomber');
           room.bombTargetIds = [];
           room.bomberTargets = [];
           if (bomberPlayers.length > 0) {
             for (const bomber of bomberPlayers) {
-              const eligible = room.players.filter(
-                (p) =>
-                  p.id !== bomber.id &&
-                  p.initialRole !== 'werewolf' &&
-                  p.initialRole !== 'great_werewolf' &&
-                  p.initialRole !== 'tanner' &&
-                  p.initialRole !== 'bomber'
-              );
+              const eligible = room.players.filter((p) => {
+                const role = p.initialRole;
+                if (!role) return false;
+                if (ROLES[role].team === 'werewolf') return false;
+                if (role === 'tanner' || role === 'thief' || role === 'grave_robber') return false;
+                return true;
+              });
               if (eligible.length > 0) {
                 const chosen = eligible[Math.floor(Math.random() * eligible.length)];
                 bomber.bomberTarget = { id: chosen.id, name: chosen.name };
