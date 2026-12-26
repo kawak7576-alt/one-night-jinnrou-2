@@ -18,6 +18,7 @@ import {
   BakerDeliveryHistory,
   BomberTargetHistory,
   GraveRobberActionHistory,
+  TwinsCopyHistory,
   ROLES,
   RoomCustomImages,
   GameMemoState,
@@ -41,6 +42,7 @@ interface InternalPlayer {
   seerChoice?: { targetPlayerId?: string; checkGraveyard?: boolean };
   thiefChoice?: { targetPlayerId: string; timestamp: number };
   graveRobberChoice?: { graveyardIndex: 0 | 1; targetRole: RoleId; success: boolean; timestamp: number };
+  twinsChoice?: { targetPlayerId: string; timestamp: number };
   redRidingHoodSeenWolf?: { id: string; name: string } | null;
   bomberTarget?: { id: string; name: string } | null;
 }
@@ -79,6 +81,7 @@ interface InternalRoom {
   bombTargetIds?: string[];
   bomberTargets?: BomberTargetHistory[];
   graveRobberActions?: GraveRobberActionHistory[];
+  twinsCopies?: TwinsCopyHistory[];
 }
 
 const rooms = new Map<string, InternalRoom>();
@@ -94,6 +97,7 @@ function getDefaultRoleConfig(playerCount: number): Record<RoleId, number> {
     red_riding_hood: 0,
     mayor: 0,
     grave_robber: 0,
+    twins: 0,
     werewolf: 1,
     great_werewolf: 0,
     madman: 0,
@@ -245,6 +249,15 @@ function getSanitizedStateForPlayer(room: InternalRoom, player: InternalPlayer):
           role: target.initialRole,
         };
       }
+    } else if (player.initialRole === 'twins' && player.twinsChoice?.targetPlayerId) {
+      const target = room.players.find((p) => p.id === player.twinsChoice?.targetPlayerId);
+      if (target && target.initialRole) {
+        myNightTargetResult = {
+          targetId: target.id,
+          targetName: target.name,
+          role: target.initialRole,
+        };
+      }
     }
   }
 
@@ -312,6 +325,7 @@ function getSanitizedStateForPlayer(room: InternalRoom, player: InternalPlayer):
           bakerDeliveries: room.bakerDeliveries || [],
           bomberTargets: room.bomberTargets || [],
           graveRobberActions: room.graveRobberActions || [],
+          twinsCopies: room.twinsCopies || [],
           allPlayers: room.players.map((p) => {
             let votedForName = '未投票';
             if (p.votedFor === 'PEACE') {
@@ -326,6 +340,7 @@ function getSanitizedStateForPlayer(room: InternalRoom, player: InternalPlayer):
             const bombReceived = (room.bomberTargets || []).find((b) => b.targetId === p.id);
             const bombSent = (room.bomberTargets || []).find((b) => b.bomberId === p.id);
             const grAction = (room.graveRobberActions || []).find((g) => g.playerId === p.id);
+            const twinsCopy = (room.twinsCopies || []).find((t) => t.twinsId === p.id);
             return {
               id: p.id,
               name: p.name,
@@ -340,6 +355,8 @@ function getSanitizedStateForPlayer(room: InternalRoom, player: InternalPlayer):
               bomberTargetName: bombSent ? bombSent.targetName : undefined,
               graveRobberSuccess: grAction ? grAction.success : undefined,
               graveRobberTargetRole: grAction ? grAction.targetRole : undefined,
+              twinsCopiedRole: twinsCopy ? twinsCopy.copiedRole : undefined,
+              twinsTargetName: twinsCopy ? twinsCopy.targetName : undefined,
             };
           }),
         }
@@ -444,6 +461,31 @@ function processNightCompletion(room: InternalRoom) {
     }
   }
   room.graveRobberActions = graveRobberActions;
+
+  // Twins copies execute AFTER Thief and Grave Robber swaps so Thief still steals 'twins'
+  // and Twins receives the target's initial role (consistent with what Twins saw at night).
+  // The copied player keeps their own role and is unaware they were copied.
+  const twinsPlayers = room.players
+    .filter((p) => p.initialRole === 'twins' && p.twinsChoice)
+    .sort((a, b) => (a.twinsChoice!.timestamp || 0) - (b.twinsChoice!.timestamp || 0));
+
+  const twinsCopies: TwinsCopyHistory[] = [];
+  for (const twins of twinsPlayers) {
+    const targetId = twins.twinsChoice!.targetPlayerId;
+    const target = room.players.find((p) => p.id === targetId);
+    if (target && target.initialRole) {
+      const copiedRole = target.initialRole;
+      twins.currentRole = copiedRole;
+      twinsCopies.push({
+        twinsId: twins.id,
+        twinsName: twins.name,
+        targetId: target.id,
+        targetName: target.name,
+        copiedRole,
+      });
+    }
+  }
+  room.twinsCopies = twinsCopies;
 
   // Reset ready flags for day discussion
   room.players.forEach((p) => {
@@ -1287,6 +1329,7 @@ async function startServer() {
         red_riding_hood: 'anime_red_riding_hood.png',
         mayor: 'anime_mayor.png',
         grave_robber: 'anime_grave_robber.png',
+        twins: 'anime_twins.png',
         werewolf: 'anime_werewolf_1791111641708.jpg',
         great_werewolf: 'anime_greatwolf_1791111655849.jpg',
         madman: 'anime_madman.png',
@@ -1520,6 +1563,9 @@ Included Features:
 
         if (action.type === 'SET_ROLE_CONFIG') {
           if (!player.isHost) return;
+          if ((action.config.twins || 0) > 0 && (action.config.bomber || 0) > 0) {
+            return;
+          }
           room.roleCardsConfig = action.config;
           broadcastRoom(room);
           return;
@@ -1530,6 +1576,9 @@ Included Features:
           const totalCards = Object.values(room.roleCardsConfig).reduce((a, b) => a + b, 0);
           const required = room.players.length + 2;
           if (totalCards !== required) return;
+          if ((room.roleCardsConfig.twins || 0) > 0 && (room.roleCardsConfig.bomber || 0) > 0) {
+            return;
+          }
 
           // Remember the roles played in this game for instant replay
           room.lastPlayedRoleConfig = { ...room.roleCardsConfig };
@@ -1554,6 +1603,7 @@ Included Features:
             p.seerChoice = undefined;
             p.thiefChoice = undefined;
             p.graveRobberChoice = undefined;
+            p.twinsChoice = undefined;
             p.redRidingHoodSeenWolf = undefined;
             p.bomberTarget = undefined;
             p.votedFor = null;
@@ -1563,6 +1613,7 @@ Included Features:
           room.graveyard = [shuffled[room.players.length], shuffled[room.players.length + 1]];
           room.thiefSwaps = [];
           room.graveRobberActions = [];
+          room.twinsCopies = [];
           room.sharedMemo = undefined;
           room.gameRound = (room.gameRound || 0) + 1;
           room.redRidingHoodSeenWolfIds = [];
@@ -1610,8 +1661,8 @@ Included Features:
             }
           }
 
-          // Bomber logic: plant a bomb on a random player (including self),
-          // excluding Werewolf team (werewolf, great_werewolf, madman), Tanner, Thief, and Grave Robber
+          // Bomber logic: plant a bomb on a random player (including self and Madman),
+          // excluding Werewolf, Great Werewolf, Tanner, Thief, and Grave Robber
           const bomberPlayers = room.players.filter((p) => p.initialRole === 'bomber');
           room.bombTargetIds = [];
           room.bomberTargets = [];
@@ -1620,8 +1671,15 @@ Included Features:
               const eligible = room.players.filter((p) => {
                 const role = p.initialRole;
                 if (!role) return false;
-                if (ROLES[role].team === 'werewolf') return false;
-                if (role === 'tanner' || role === 'thief' || role === 'grave_robber') return false;
+                if (
+                  role === 'werewolf' ||
+                  role === 'great_werewolf' ||
+                  role === 'tanner' ||
+                  role === 'thief' ||
+                  role === 'grave_robber'
+                ) {
+                  return false;
+                }
                 return true;
               });
               if (eligible.length > 0) {
@@ -1673,6 +1731,19 @@ Included Features:
                 graveyardIndex: idx,
                 targetRole,
                 success: Math.random() < 0.75,
+                timestamp: Date.now(),
+              };
+            }
+          }
+          if (
+            action.twinsChoice &&
+            player.initialRole === 'twins' &&
+            action.twinsChoice.targetPlayerId !== player.id
+          ) {
+            const exists = room.players.some((p) => p.id === action.twinsChoice!.targetPlayerId);
+            if (exists) {
+              player.twinsChoice = {
+                targetPlayerId: action.twinsChoice.targetPlayerId,
                 timestamp: Date.now(),
               };
             }
@@ -1844,6 +1915,7 @@ Included Features:
           room.graveyard = [];
           room.thiefSwaps = [];
           room.graveRobberActions = [];
+          room.twinsCopies = [];
           room.executedPlayerIds = [];
           room.votedExecutedPlayerIds = [];
           room.isPeaceVillage = false;
@@ -1871,6 +1943,7 @@ Included Features:
             p.seerChoice = undefined;
             p.thiefChoice = undefined;
             p.graveRobberChoice = undefined;
+            p.twinsChoice = undefined;
             p.redRidingHoodSeenWolf = undefined;
             p.bomberTarget = undefined;
             p.votedFor = null;
