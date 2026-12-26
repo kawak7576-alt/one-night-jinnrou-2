@@ -495,6 +495,10 @@ export const ResultView: React.FC<ResultViewProps> = ({
                                 <span className="text-[8px] bg-emerald-500/20 text-emerald-300 px-1 rounded font-bold border border-emerald-500/30">
                                   墓地交換
                                 </span>
+                              ) : player.twinsCopiedRole ? (
+                                <span className="text-[8px] bg-emerald-500/20 text-emerald-300 px-1 rounded font-bold border border-emerald-500/30">
+                                  双子コピー
+                                </span>
                               ) : (
                                 <span className="text-[8px] bg-amber-500/20 text-amber-300 px-1 rounded font-bold border border-amber-500/30">
                                   怪盗交換
@@ -513,6 +517,10 @@ export const ResultView: React.FC<ResultViewProps> = ({
                     ) : player.graveRobberSuccess === false && player.graveRobberTargetRole ? (
                       <div className="text-[10px] text-rose-300 bg-rose-950/40 px-2.5 py-1 rounded-xl border border-rose-500/30 font-bold">
                         🪦 墓地交換失敗（対象: {ROLES[player.graveRobberTargetRole].name}）
+                      </div>
+                    ) : player.twinsCopiedRole && player.twinsTargetName ? (
+                      <div className="text-[10px] text-emerald-300 bg-emerald-950/40 px-2.5 py-1 rounded-xl border border-emerald-500/30 font-bold">
+                        👯 【{player.twinsTargetName}】（{ROLES[player.twinsCopiedRole].name}）をコピー
                       </div>
                     ) : null}
 
@@ -606,6 +614,40 @@ export const ResultView: React.FC<ResultViewProps> = ({
                     }`}
                   >
                     {gr.success ? '✨ 交換成功！' : '💨 交換失敗'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Twins Copies History (if any) */}
+        {result.twinsCopies && result.twinsCopies.length > 0 && (
+          <div className="bg-slate-900/95 border-2 border-emerald-500/40 rounded-3xl p-4 shadow-xl space-y-2 pop-card">
+            <div className="font-black text-emerald-300 font-pop flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs">
+                <span className="text-base">👯</span>
+                <span>双子のコピー記録 🐾</span>
+              </div>
+              <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30 font-bold">
+                朝の瞬間コピー
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {result.twinsCopies.map((copy, idx) => (
+                <div
+                  key={idx}
+                  className="bg-slate-950 p-2.5 rounded-2xl border border-emerald-500/20 text-xs text-slate-200 flex flex-wrap items-center justify-between gap-2 shadow-sm"
+                >
+                  <div className="flex items-center gap-1.5 font-bold text-[11px]">
+                    <span className="text-emerald-400">👯 双子【{copy.twinsName}】</span>
+                    <span className="text-slate-400">➔</span>
+                    <span className="text-amber-200">
+                      【{copy.targetName}】（{ROLES[copy.copiedRole].name}）
+                    </span>
+                  </div>
+                  <span className="text-[10px] px-2.5 py-0.5 rounded-full border font-bold bg-emerald-500/20 text-emerald-300 border-emerald-500/40">
+                    コピー完了
                   </span>
                 </div>
               ))}

@@ -8,6 +8,7 @@ import animeBaker from './images/anime_baker.png';
 import animeRedRidingHood from './images/anime_red_riding_hood.png';
 import animeMayor from './images/anime_mayor.png';
 import animeGraveRobber from './images/anime_grave_robber.png';
+import animeTwins from './images/anime_twins.png';
 import animeWerewolf from './images/anime_werewolf_1791111641708.jpg';
 import animeGreatWerewolf from './images/anime_greatwolf_1791111655849.jpg';
 import animeMadman from './images/anime_madman.png';
@@ -24,6 +25,7 @@ export const DEFAULT_ROLE_IMAGES: Record<RoleId, string> = {
   red_riding_hood: animeRedRidingHood,
   mayor: animeMayor,
   grave_robber: animeGraveRobber,
+  twins: animeTwins,
   werewolf: animeWerewolf,
   great_werewolf: animeGreatWerewolf,
   madman: animeMadman,
@@ -135,7 +137,7 @@ export function resetCustomAvatar() {
 export function resetAllCustomImages() {
   if (typeof window === 'undefined') return;
   try {
-    const roles: RoleId[] = ['villager', 'seer', 'thief', 'hunter', 'baker', 'red_riding_hood', 'mayor', 'grave_robber', 'werewolf', 'great_werewolf', 'madman', 'tanner', 'bomber'];
+    const roles: RoleId[] = ['villager', 'seer', 'thief', 'hunter', 'baker', 'red_riding_hood', 'mayor', 'grave_robber', 'twins', 'werewolf', 'great_werewolf', 'madman', 'tanner', 'bomber'];
     roles.forEach((r) => localStorage.removeItem(`${STORAGE_PREFIX}${r}`));
     localStorage.removeItem(AVATAR_STORAGE_KEY);
     window.dispatchEvent(new CustomEvent(UPDATE_EVENT_NAME));
@@ -151,7 +153,7 @@ export function collectAllCustomImages(): {
 } {
   const avatar = getCustomAvatar() || undefined;
   const roles: Partial<Record<RoleId, string>> = {};
-  const roleList: RoleId[] = ['villager', 'seer', 'thief', 'hunter', 'baker', 'red_riding_hood', 'mayor', 'grave_robber', 'werewolf', 'great_werewolf', 'madman', 'tanner', 'bomber'];
+  const roleList: RoleId[] = ['villager', 'seer', 'thief', 'hunter', 'baker', 'red_riding_hood', 'mayor', 'grave_robber', 'twins', 'werewolf', 'great_werewolf', 'madman', 'tanner', 'bomber'];
   roleList.forEach((r) => {
     const c = getCustomRoleImage(r);
     if (c) roles[r] = c;

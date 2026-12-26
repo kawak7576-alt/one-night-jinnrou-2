@@ -23,7 +23,8 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
   const currentConfig = gameState.roleCardsConfig;
 
   const currentTotal = Object.values(currentConfig).reduce((a, b) => a + b, 0);
-  const isValid = currentTotal === requiredCards;
+  const hasTwinsBomberConflict = (currentConfig.twins || 0) > 0 && (currentConfig.bomber || 0) > 0;
+  const isValid = currentTotal === requiredCards && !hasTwinsBomberConflict;
 
   const roleList: RoleId[] = [
     'villager',
@@ -34,6 +35,7 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
     'red_riding_hood',
     'mayor',
     'grave_robber',
+    'twins',
     'werewolf',
     'great_werewolf',
     'madman',
@@ -41,8 +43,15 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
     'bomber',
   ];
 
+  const isRoleBlockedByConflict = (roleId: RoleId): string | null => {
+    if (roleId === 'twins' && (currentConfig.bomber || 0) > 0) return 'ボマーと同席不可';
+    if (roleId === 'bomber' && (currentConfig.twins || 0) > 0) return '双子と同席不可';
+    return null;
+  };
+
   const updateRoleCount = (roleId: RoleId, delta: number) => {
     if (!isHost) return;
+    if (delta > 0 && isRoleBlockedByConflict(roleId)) return;
     sound.playClick();
     const current = currentConfig[roleId] || 0;
     const next = Math.max(0, current + delta);
@@ -61,6 +70,7 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
       red_riding_hood: 0,
       mayor: 0,
       grave_robber: 0,
+      twins: 0,
       seer: 1,
       thief: 1,
       hunter: 0,
@@ -236,6 +246,7 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
             {roleList.map((rid) => {
               const role = ROLES[rid];
               const count = currentConfig[rid] || 0;
+              const blockedReason = isRoleBlockedByConflict(rid);
               const nameColorClass =
                 role.team === 'villager'
                   ? 'text-emerald-300'
@@ -251,7 +262,9 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
                   className={`flex flex-col items-center p-1.5 rounded-xl border-2 transition ${
                     count > 0
                       ? `bg-slate-950/90 ${role.borderClass} shadow-sm`
-                      : 'bg-slate-950/40 border-slate-800/70 opacity-60'
+                      : blockedReason
+                        ? 'bg-slate-950/30 border-rose-900/50 opacity-45'
+                        : 'bg-slate-950/40 border-slate-800/70 opacity-60'
                   }`}
                 >
                   <span
@@ -289,8 +302,10 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
                       <button
                         type="button"
                         onClick={() => updateRoleCount(rid, 1)}
+                        disabled={!!blockedReason}
                         aria-label={`${role.name}を増やす`}
-                        className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-amber-500 hover:bg-amber-400 active:scale-95 flex items-center justify-center text-slate-950 font-black shadow-sm"
+                        title={blockedReason || undefined}
+                        className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-amber-500 hover:bg-amber-400 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:bg-slate-700 flex items-center justify-center text-slate-950 font-black shadow-sm"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
@@ -320,6 +335,7 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
           {roleList.map((rid) => {
             const role = ROLES[rid];
             const count = currentConfig[rid] || 0;
+            const blockedReason = isRoleBlockedByConflict(rid);
 
             return (
               <div
@@ -327,7 +343,9 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
                 className={`flex items-center justify-between p-3 rounded-2xl border-2 transition pop-card ${
                   count > 0
                     ? `bg-slate-900/90 ${role.borderClass}`
-                    : 'bg-slate-950/40 border-slate-800/60 opacity-60'
+                    : blockedReason
+                      ? 'bg-slate-950/30 border-rose-900/50 opacity-50'
+                      : 'bg-slate-950/40 border-slate-800/60 opacity-60'
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -337,13 +355,18 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
                     className="w-12 h-16 rounded-xl object-cover border-2 border-amber-400/50 shadow-md flex-shrink-0"
                   />
                   <div>
-                    <div className="flex items-center gap-1.5 mb-0.5">
+                    <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
                       <span className="text-sm font-black text-white font-pop">{role.name}</span>
                       <span
                         className={`text-[9px] px-2 py-0.5 rounded-full border font-bold ${role.badgeClass}`}
                       >
                         {role.teamName}
                       </span>
+                      {blockedReason && (
+                        <span className="text-[9px] px-2 py-0.5 rounded-full border font-bold bg-rose-500/20 text-rose-300 border-rose-500/40">
+                          {blockedReason}
+                        </span>
+                      )}
                     </div>
                     <div className="text-[10px] text-slate-300 line-clamp-2 leading-relaxed">
                       {role.description}
@@ -367,7 +390,9 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
                       </span>
                       <button
                         onClick={() => updateRoleCount(rid, 1)}
-                        className="w-8 h-8 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 flex items-center justify-center text-slate-950 font-black shadow-sm pop-btn"
+                        disabled={!!blockedReason}
+                        title={blockedReason || undefined}
+                        className="w-8 h-8 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:bg-slate-700 flex items-center justify-center text-slate-950 font-black shadow-sm pop-btn"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -402,11 +427,13 @@ export const RoleConfigView: React.FC<RoleConfigViewProps> = ({
             >
               <Moon className="w-4 h-4" />
               <span>
-                {isValid
-                  ? '役職を配って夜を開始する'
-                  : currentTotal < requiredCards
-                    ? `あと${requiredCards - currentTotal}枚追加してください（${currentTotal}/${requiredCards}枚）`
-                    : `${currentTotal - requiredCards}枚減らしてください（${currentTotal}/${requiredCards}枚）`}
+                {hasTwinsBomberConflict
+                  ? '双子とボマーは同時に入れられません'
+                  : isValid
+                    ? '役職を配って夜を開始する'
+                    : currentTotal < requiredCards
+                      ? `あと${requiredCards - currentTotal}枚追加してください（${currentTotal}/${requiredCards}枚）`
+                      : `${currentTotal - requiredCards}枚減らしてください（${currentTotal}/${requiredCards}枚）`}
               </span>
             </button>
             {onBackToLobby && (

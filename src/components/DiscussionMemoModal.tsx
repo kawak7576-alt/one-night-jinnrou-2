@@ -238,6 +238,7 @@ const ROLE_ORDER: RoleId[] = [
   'red_riding_hood',
   'mayor',
   'grave_robber',
+  'twins',
   'werewolf',
   'great_werewolf',
   'madman',

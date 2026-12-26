@@ -19,6 +19,7 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({ onClose }) => {
     'red_riding_hood',
     'mayor',
     'grave_robber',
+    'twins',
     'werewolf',
     'great_werewolf',
     'madman',
@@ -57,7 +58,7 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({ onClose }) => {
 
           <div className="space-y-3">
             <h4 className="font-black text-amber-200 text-xs tracking-wider font-pop">
-              登場するワンコ役職（全13種）
+              登場するワンコ役職（全14種）
             </h4>
 
             {roleList.map((rid) => {
@@ -124,7 +125,7 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({ onClose }) => {
               </li>
               <li>
                 <strong className="text-orange-400">ボマー（第三陣営）の勝利:</strong>
-                夜に人狼陣営（人狼・大狼・狂人）・吊人・怪盗・墓荒らし以外から自分を含めて完全ランダムに1人へ自動で爆弾を仕掛け、そのプレイヤーを投票で処刑できれば勝利！自分自身に仕掛けた場合は吊人のように自分が処刑されれば勝利となります。
+                夜に人狼・大狼・吊人・怪盗・墓荒らし以外（自分・狂人を含む）から完全ランダムに1人へ自動で爆弾を仕掛け、そのプレイヤーを投票で処刑できれば勝利！自分自身に仕掛けた場合は吊人のように自分が処刑されれば勝利となります。
               </li>
               <li>
                 <strong className="text-emerald-400">墓荒らしの交換ルール:</strong>
@@ -133,6 +134,10 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({ onClose }) => {
               <li>
                 <strong className="text-rose-400">狂人の陣営ルール:</strong>
                 プレイヤーに人狼・大狼がいる場合は人狼陣営となり、自分が処刑されてでも人狼を守れば勝利となります（誰が人狼かは分かりません／占い師には「村人」と判定されます）。人狼・大狼が1人もいない場合は村人陣営になるため、平和村を目指して誰も処刑しないようにすると村人陣営＆狂人の勝利となります。
+              </li>
+              <li>
+                <strong className="text-emerald-400">双子のコピールール:</strong>
+                夜に他のプレイヤーを1人選ぶと、朝になる瞬間にその相手の役職をコピーします（コピー先の夜の能力は使用できず、コピーされた相手は自覚できません）。勝利条件はコピー先の役職を参照します。なお、ゲームバランス上の理由からボマーと同時にピックすることはできません。
               </li>
             </ul>
           </div>

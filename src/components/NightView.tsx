@@ -10,6 +10,7 @@ interface NightViewProps {
     seerChoice?: { targetPlayerId?: string; checkGraveyard?: boolean };
     thiefChoice?: { targetPlayerId: string };
     graveRobberChoice?: { graveyardIndex: 0 | 1 };
+    twinsChoice?: { targetPlayerId: string };
     isReady?: boolean;
   }) => void;
 }
@@ -18,6 +19,7 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
   const [isCardRevealed, setIsCardRevealed] = useState(false);
   const [seerTargetId, setSeerTargetId] = useState<string | null>(null);
   const [thiefTargetId, setThiefTargetId] = useState<string | null>(null);
+  const [twinsTargetId, setTwinsTargetId] = useState<string | null>(null);
   const [seerActionTaken, setSeerActionTaken] = useState<'player' | 'graveyard' | null>(null);
   const [isBreadConfirmed, setIsBreadConfirmed] = useState(false);
   const [isBombConfirmed, setIsBombConfirmed] = useState(false);
@@ -68,6 +70,15 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
     sound.playCardFlip();
     onSubmitAction({
       graveRobberChoice: { graveyardIndex },
+      isReady: false,
+    });
+  };
+
+  const handleTwinsSelectPlayer = (targetId: string) => {
+    sound.playClick();
+    setTwinsTargetId(targetId);
+    onSubmitAction({
+      twinsChoice: { targetPlayerId: targetId },
       isReady: false,
     });
   };
@@ -332,6 +343,78 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
                         {isSubmitted
                           ? '夜の行動を終えました（待機中...）'
                           : '交換結果を確認した（夜を終える） 🐾'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Twins (双子) */}
+            {myRole.id === 'twins' && (
+              <div className="space-y-3">
+                <div className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                  <span>👯</span>
+                  <span>役職をコピーする他のプレイヤーを1人選んでください:</span>
+                </div>
+
+                {!gameState.myNightTargetResult ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {otherPlayers.map((p) => (
+                      <button
+                        key={p.id}
+                        onClick={() => handleTwinsSelectPlayer(p.id)}
+                        className={`p-2.5 rounded-xl text-xs font-bold transition text-center border ${
+                          twinsTargetId === p.id
+                            ? 'bg-emerald-600 border-emerald-400 text-white'
+                            : 'bg-slate-800 hover:bg-emerald-950/60 border-slate-700 hover:border-emerald-500/50 text-slate-200'
+                        }`}
+                      >
+                        👯 {p.name}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-slate-950 p-3 rounded-2xl border border-emerald-500/40 text-center space-y-2">
+                    <div className="text-xs font-black text-emerald-400 font-pop">
+                      👯 コピーする役職を確認しました 🐾
+                    </div>
+                    <div className="text-sm text-white">
+                      【{gameState.myNightTargetResult.targetName}】さんの役職は...
+                      <div className="flex items-center justify-center gap-2 mt-2 p-2 bg-slate-900 rounded-xl border border-emerald-500/40">
+                        <img
+                          src={ROLE_IMAGES[gameState.myNightTargetResult.role]}
+                          alt="コピーする役職"
+                          className="w-12 h-16 rounded-lg object-cover border border-amber-400"
+                        />
+                        <div className="text-left">
+                          <div className="text-base font-black text-amber-300 font-pop">
+                            {ROLES[gameState.myNightTargetResult.role].name}
+                          </div>
+                          <div className="text-[10px] text-slate-400">
+                            {ROLES[gameState.myNightTargetResult.role].teamName}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-emerald-200/80 pt-1 font-bold leading-relaxed">
+                      朝になる瞬間にこの役職がコピーされます。コピー先の夜の能力は使用できず、勝利条件はコピー先の役職を参照します。相手はコピーされたことを知りません。
+                    </p>
+
+                    <button
+                      onClick={handleFinishNight}
+                      disabled={isSubmitted}
+                      className={`w-full mt-3 py-3 px-4 rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98] font-pop ${
+                        isSubmitted
+                          ? 'bg-slate-800 text-slate-400 cursor-not-allowed border border-slate-700'
+                          : 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-slate-950 shadow-emerald-950/40 pop-btn animate-pulse'
+                      }`}
+                    >
+                      <Check className="w-4 h-4 text-slate-950" />
+                      <span>
+                        {isSubmitted
+                          ? '夜の行動を終えました（待機中...）'
+                          : 'コピー対象を確認した（夜を終える） 🐾'}
                       </span>
                     </button>
                   </div>
@@ -692,12 +775,12 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
                     <p className="text-[10px] text-orange-200/80 leading-relaxed bg-orange-950/30 p-2 rounded-xl border border-orange-500/20">
                       {gameState.myBombTarget.id === gameState.myPlayerId
                         ? '※ 自分に爆弾が仕掛けられたため、吊人のように自分が投票で処刑されればボマーの勝利です！'
-                        : '※ このプレイヤーを投票で処刑できればボマー陣営の勝利！（対象は人狼陣営・吊人・怪盗・墓荒らし以外から自分を含めてランダムに選ばれます）'}
+                        : '※ このプレイヤーを投票で処刑できればボマー陣営の勝利！（対象は人狼・大狼・吊人・怪盗・墓荒らし以外から自分・狂人を含めてランダムに選ばれます）'}
                     </p>
                   </div>
                 ) : (
                   <div className="text-xs text-orange-300 bg-orange-950/30 p-2.5 rounded-xl border border-orange-500/30 font-bold">
-                    爆弾を仕掛けられる対象（人狼陣営・吊人・怪盗・墓荒らし以外）がいませんでした。
+                    爆弾を仕掛けられる対象（人狼・大狼・吊人・怪盗・墓荒らし以外）がいませんでした。
                   </div>
                 )}
               </div>
@@ -784,6 +867,7 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
                   isSubmitted ||
                   (myRole.id === 'seer' && !seerActionTaken) ||
                   (myRole.id === 'thief' && !thiefTargetId) ||
+                  (myRole.id === 'twins' && !twinsTargetId && !gameState.myNightTargetResult) ||
                   (myRole.id === 'grave_robber' && !gameState.myGraveRobberResult) ||
                   (gameState.hasReceivedBread && !isBreadConfirmed) ||
                   (gameState.hasReceivedBomb && !isBombConfirmed)
@@ -793,6 +877,7 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
                     ? 'bg-slate-800 text-slate-400 cursor-not-allowed border border-slate-700'
                     : (myRole.id === 'seer' && !seerActionTaken) ||
                       (myRole.id === 'thief' && !thiefTargetId) ||
+                      (myRole.id === 'twins' && !twinsTargetId && !gameState.myNightTargetResult) ||
                       (myRole.id === 'grave_robber' && !gameState.myGraveRobberResult) ||
                       (gameState.hasReceivedBread && !isBreadConfirmed) ||
                       (gameState.hasReceivedBomb && !isBombConfirmed)
@@ -808,6 +893,8 @@ export const NightView: React.FC<NightViewProps> = ({ gameState, onSubmitAction 
                     ? '占う対象を選んでください 🔮'
                     : (myRole.id === 'thief' && !thiefTargetId)
                     ? '交換相手を選んでください 🎭'
+                    : (myRole.id === 'twins' && !twinsTargetId && !gameState.myNightTargetResult)
+                    ? 'コピーする相手を選んでください 👯'
                     : (myRole.id === 'grave_robber' && !gameState.myGraveRobberResult)
                     ? '墓地①か墓地②を選んでください 🪦'
                     : (gameState.hasReceivedBread && !isBreadConfirmed)

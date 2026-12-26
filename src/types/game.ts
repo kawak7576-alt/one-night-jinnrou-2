@@ -7,6 +7,7 @@ export type RoleId =
   | 'red_riding_hood'
   | 'mayor'
   | 'grave_robber'
+  | 'twins'
   | 'werewolf'
   | 'great_werewolf'
   | 'madman'
@@ -143,6 +144,20 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     badgeClass: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50',
     icon: '🪦',
   },
+  twins: {
+    id: 'twins',
+    name: '双子',
+    nameEn: 'Twins',
+    team: 'villager',
+    teamName: '村人陣営',
+    description: '誰かひとりを選び、役職をコピーすることができます。',
+    nightInstruction: '他のプレイヤーを1人選んでください。朝になる瞬間に、職業がコピーされます。',
+    color: 'emerald',
+    accentBg: 'from-emerald-950/60 to-slate-950',
+    borderClass: 'border-emerald-500/60',
+    badgeClass: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50',
+    icon: '👯',
+  },
   werewolf: {
     id: 'werewolf',
     name: '人狼',
@@ -205,7 +220,7 @@ export const ROLES: Record<RoleId, RoleDefinition> = {
     nameEn: 'Bomber',
     team: 'bomber',
     teamName: 'ボマー陣営',
-    description: '人狼陣営・吊人・怪盗・墓荒らし以外（自分を含む）からランダムに1人へ爆弾を仕掛け、そのプレイヤーを処刑できれば勝利です。',
+    description: '人狼・大狼・吊人・怪盗・墓荒らし以外（自分・狂人を含む）からランダムに1人へ爆弾を仕掛け、そのプレイヤーを処刑できれば勝利です。',
     nightInstruction: '爆弾を仕掛けたプレイヤーを確認して、夜が明けるのを待ちましょう。',
     color: 'orange',
     accentBg: 'from-orange-950/90 to-slate-950',
@@ -247,6 +262,8 @@ export interface PlayerFullResultInfo {
   bomberTargetName?: string;
   graveRobberSuccess?: boolean;
   graveRobberTargetRole?: RoleId;
+  twinsCopiedRole?: RoleId;
+  twinsTargetName?: string;
 }
 
 export interface ThiefSwapHistory {
@@ -263,6 +280,14 @@ export interface GraveRobberActionHistory {
   graveyardIndex: 0 | 1;
   targetRole: RoleId;
   success: boolean;
+}
+
+export interface TwinsCopyHistory {
+  twinsId: string;
+  twinsName: string;
+  targetId: string;
+  targetName: string;
+  copiedRole: RoleId;
 }
 
 export interface BakerDeliveryHistory {
@@ -327,6 +352,7 @@ export interface GameResultInfo {
   bakerDeliveries?: BakerDeliveryHistory[];
   bomberTargets?: BomberTargetHistory[];
   graveRobberActions?: GraveRobberActionHistory[];
+  twinsCopies?: TwinsCopyHistory[];
 }
 
 export interface ClientGameState {
@@ -418,6 +444,7 @@ export type ClientAction =
       seerChoice?: { targetPlayerId?: string; checkGraveyard?: boolean };
       thiefChoice?: { targetPlayerId: string };
       graveRobberChoice?: { graveyardIndex: 0 | 1 };
+      twinsChoice?: { targetPlayerId: string };
       isReady?: boolean;
     }
   | { type: 'END_DISCUSSION' }
